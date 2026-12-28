@@ -38,12 +38,12 @@ from .cf_blobs import CFTask
 
 from qgis.core import QgsProcessingAlgorithm,QgsApplication,QgsProcessingProvider
 
-from PyQt5.QtCore import QCoreApplication,QVariant
+from qgis.PyQt.QtCore import QCoreApplication,QMetaType
 
 from qgis.core import (QgsField,QgsPoint,QgsPointXY,QgsDistanceArea,
                        QgsProcessingParameterVectorLayer,QgsProcessingParameterBoolean,
                        QgsProcessingParameterEnum,QgsProcessingParameterNumber,
-                       QgsProcessingParameterField,QgsVectorLayer,QgsFeature,
+                       QgsProcessingParameterField,QgsFeature,
                        QgsFeatureRequest,QgsGeometry)
 
 from qgis.core import (QgsProcessing,QgsProcessingException,Qgis,QgsTask,QgsMessageLog,QgsProject)
@@ -344,7 +344,7 @@ class ClusterPointsAlgorithm(QgsProcessingAlgorithm):
         if "Cluster_ID" in [field.name() for field in fieldList]:
             icl = fieldList.indexFromName("Cluster_ID")
             vlayer_new.dataProvider().deleteAttributes([icl])
-        vlayer_new.dataProvider().addAttributes([QgsField("Cluster_ID",QVariant.Int)])
+        vlayer_new.dataProvider().addAttributes([QgsField("Cluster_ID",QMetaType.Type.Int)])
         vlayer_new.updateFields()
 
         # write output field in input layer
@@ -358,7 +358,7 @@ class ClusterPointsAlgorithm(QgsProcessingAlgorithm):
             if "Cluster_%" in [field.name() for field in fieldList]:
                 icl = fieldList.indexFromName("Cluster_%")
                 vlayer_new.dataProvider().deleteAttributes([icl])
-            vlayer_new.dataProvider().addAttributes([QgsField("Cluster_%",QVariant.String)])
+            vlayer_new.dataProvider().addAttributes([QgsField("Cluster_%",QMetaType.Type.QString)])
             vlayer_new.updateFields()
 
             # write output field in input layer
@@ -383,7 +383,7 @@ class ClusterPointsAlgorithm(QgsProcessingAlgorithm):
             if "CF_ID" in [field.name() for field in fieldList]:
                 icl = fieldList.indexFromName("CF_ID")
                 vlayer_new.dataProvider().deleteAttributes([icl])
-            vlayer_new.dataProvider().addAttributes([QgsField("CF_ID",QVariant.Int)])
+            vlayer_new.dataProvider().addAttributes([QgsField("CF_ID",QMetaType.Type.Int)])
             vlayer_new.updateFields()
 
             fieldList = vlayer_new.dataProvider().fields()
@@ -477,15 +477,15 @@ class ClusterTask(QgsTask):
 
     def cancel(self):
         QgsMessageLog.logMessage("Cluster task canceled",
-            MESSAGE_CATEGORY, Qgis.Critical)
+            MESSAGE_CATEGORY, Qgis.MessageLevel.Critical)
         super().cancel()
 
     def run(self):
         """
         Execution of task
         """
-    
-        QgsMessageLog.logMessage(self.description(),MESSAGE_CATEGORY, Qgis.Info)
+        
+        QgsMessageLog.logMessage(self.description(),MESSAGE_CATEGORY, Qgis.MessageLevel.Info)
         if self.description().startswith("K-Means"):
             self.result = self.kmeans()
         elif self.description().startswith("Fuzzy C-Means"):
@@ -504,10 +504,10 @@ class ClusterTask(QgsTask):
         
         if result:
              QgsMessageLog.logMessage(self.tr("Successful execution of clustering task"),
-                       MESSAGE_CATEGORY, Qgis.Success)
+                       MESSAGE_CATEGORY, Qgis.MessageLevel.Success)
         else:
              QgsMessageLog.logMessage(self.tr("Execution of clustering task failed"),
-                       MESSAGE_CATEGORY, Qgis.Critical)
+                       MESSAGE_CATEGORY, Qgis.MessageLevel.Critical)
 
     def init_kmeans_plusplus(self):
         """
@@ -543,11 +543,11 @@ class ClusterTask(QgsTask):
         # Create k clusters using the K-means++ initialization method
         QgsMessageLog.logMessage(self.tr(
             "Initializing clusters with K-means++"),
-            MESSAGE_CATEGORY, Qgis.Info)
+            MESSAGE_CATEGORY, Qgis.MessageLevel.Info)
         clusters = self.init_kmeans_plusplus()
         QgsMessageLog.logMessage(self.tr(
             "{} clusters successfully initialized".format(self.k)),
-            MESSAGE_CATEGORY, Qgis.Info)
+            MESSAGE_CATEGORY, Qgis.MessageLevel.Info)
     
         # Loop through the dataset until the clusters stabilize
         loopCounter = 0
@@ -585,7 +585,7 @@ class ClusterTask(QgsTask):
                                              "{} iterations: Choose a ".format(loopCounter)+ \
                                              "different random seed or "+ \
                                              "a smaller number of clusters"),
-                                             MESSAGE_CATEGORY, Qgis.Critical)
+                                             MESSAGE_CATEGORY, Qgis.MessageLevel.Critical)
                     return False
                 centerpoint = QgsGeometry.fromPolyline([self.points[p] \
                                          for p in setList[i]]).centroid().asPoint()
@@ -603,7 +603,7 @@ class ClusterTask(QgsTask):
                 #self.progress.setProgress(90)
                 QgsMessageLog.logMessage(self.tr(
                     "Converged after {} iterations").format(loopCounter),
-                    MESSAGE_CATEGORY, Qgis.Success)
+                    MESSAGE_CATEGORY, Qgis.MessageLevel.Success)
                 break
     
         self.clusters = [c.ids for c in clusters]
@@ -619,11 +619,11 @@ class ClusterTask(QgsTask):
         # Create k clusters using the K-means++ initialization method
         QgsMessageLog.logMessage(self.tr(
             "Initializing clusters with K-means++"),
-            MESSAGE_CATEGORY, Qgis.Info)
+            MESSAGE_CATEGORY, Qgis.MessageLevel.Info)
         clusters = self.init_kmeans_plusplus()
         QgsMessageLog.logMessage(self.tr(
             "{} clusters successfully initialized".format(self.k)),
-            MESSAGE_CATEGORY, Qgis.Info)
+            MESSAGE_CATEGORY, Qgis.MessageLevel.Info)
     
         # Loop through the dataset until the clusters stabilize
         loopCounter = 0
@@ -680,7 +680,7 @@ class ClusterTask(QgsTask):
                 #self.progress.setProgress(90)
                 QgsMessageLog.logMessage(self.tr(
                     "Converged after {} iterations").format(loopCounter),
-                    MESSAGE_CATEGORY, Qgis.Success)
+                    MESSAGE_CATEGORY, Qgis.MessageLevel.Success)
                 break
         
         # assign the cluster with the highest weight to each point
@@ -702,7 +702,7 @@ class ClusterTask(QgsTask):
         
         if numPoints==0:
             QgsMessageLog.logMessage(self.tr("No points provided"),
-                MESSAGE_CATEGORY, Qgis.Critical)
+                MESSAGE_CATEGORY, Qgis.MessageLevel.Critical)
             return False   
 
         # clusters are initially singletons
@@ -824,7 +824,7 @@ class ClusterTask(QgsTask):
 
                  QgsMessageLog.logMessage(self.tr(
                      "Link function invalid/not found"),
-                     MESSAGE_CATEGORY, Qgis.Critical)
+                     MESSAGE_CATEGORY, Qgis.MessageLevel.Critical)
                  super().cancel()
 
             # delete deprecated clusters
@@ -837,13 +837,13 @@ class ClusterTask(QgsTask):
                 self.tree_progress = tree_progress
                 QgsMessageLog.logMessage(self.tr("{}% of cluster tree built".format( \
                                                  5*tree_progress)),MESSAGE_CATEGORY,
-                                                 Qgis.Info)
+                                                 Qgis.MessageLevel.Info)
 
             # cluster ids that weren't in the original set are negative
             currentclustid-=1
 
         QgsMessageLog.logMessage(self.tr("Cluster tree fully computed"),
-            MESSAGE_CATEGORY, Qgis.Info)
+            MESSAGE_CATEGORY, Qgis.MessageLevel.Info)
 
         self.clusters = [c.members for c in list(clust.values())]
         return True
@@ -896,7 +896,7 @@ class ClusterTask(QgsTask):
                 self.tree_progress = tree_progress
                 QgsMessageLog.logMessage(self.tr("{}% of cluster tree built".format( \
                                                  5*tree_progress)),MESSAGE_CATEGORY,
-                                                 Qgis.Info)
+                                                 Qgis.MessageLevel.Info)
 
         # Identify clusters in pointer representation
         for clusterIndex in range(1,self.k):
@@ -919,7 +919,7 @@ class ClusterTask(QgsTask):
 
         #self.progress.setProgress(90)
         QgsMessageLog.logMessage(self.tr("Cluster tree fully computed"),
-            MESSAGE_CATEGORY, Qgis.Info)
+            MESSAGE_CATEGORY, Qgis.MessageLevel.Info)
 
         self.clusters = clusters
         return True
